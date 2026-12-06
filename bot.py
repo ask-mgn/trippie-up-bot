@@ -4,6 +4,7 @@ Trippie Up — премиум Telegram-бот.
 """
 
 import os
+import sys
 import logging
 
 from telegram import (
@@ -18,7 +19,7 @@ from telegram.ext import (
     ContextTypes,
 )
 
-TOKEN = os.getenv("BOT_TOKEN", "8740093756:AAEBq0QcngGhBFlai3lEy5s6JvNuZ9g6RBY")
+TOKEN = os.getenv("BOT_TOKEN")
 PHOTO_PATH = os.path.join(os.path.dirname(__file__), "assets", "start_photo.jpg")
 
 logging.basicConfig(
@@ -217,6 +218,10 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 def main() -> None:
+    if not TOKEN:
+        logging.error("Переменная окружения BOT_TOKEN не задана.")
+        sys.exit(1)
+
     app = ApplicationBuilder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(on_callback))
