@@ -244,14 +244,15 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     chat = update.effective_chat
     data = context.chat_data
 
-    # ⬅️ Назад / Меню: убираем подменю, главное меню уже на месте (фото + клавиатура)
-    if query.data in ("back", "menu"):
+    # ⬅️ Назад / Меню (принимаем и старые callback_data со старых клавиатур)
+    if query.data in ("back", "menu", "main_menu"):
         sub = data.pop("sub_msg_id", None)
+        logging.warning(f"[menu] chat={chat.id} sub={sub}")
         if sub:
             try:
                 await chat.delete_message(sub)
-            except Exception:
-                pass
+            except Exception as e:
+                logging.warning(f"[menu] delete failed: {e}")
 
         # если фото-меню по какой-то причине пропало — показываем текстовое меню
         if not data.get("menu_msg_id"):
@@ -263,10 +264,16 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
     section = SECTIONS.get(query.data)
     if not section:
+        # неизвестный callback (старая клавиатура) — показываем актуальное меню
+        sent = await context.bot.send_message(
+            chat.id, WELCOME, parse_mode="HTML", reply_markup=main_menu()
+        )
+        data["menu_msg_id"] = sent.message_id
         return
 
     text = section()
     sub = data.get("sub_msg_id")
+    logging.warning(f"[section] {query.data} chat={chat.id} sub={sub}")
 
     if sub:
         # обновляем существующее подменю на месте — без новых сообщений
